@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ពិសោធន៍ដែនអគ្គិសនី និងកម្លាំងអគ្គិសនី</title>
+    <style>
+        body {
+            font-family: 'Khmer OS Siemreap', Arial, sans-serif;
+            background-color: #f4f4f9;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        h1, h2, h3 { color: #2c3e50; text-align: center; }
+        .container, .quiz-container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            max-width: 800px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+        .quiz-container { background-color: #fff3e0; }
+        .controls { display: flex; justify-content: center; margin-bottom: 15px; }
+        canvas {
+            background-color: #e9ecef;
+            border: 2px solid #ced4da;
+            border-radius: 5px;
+            cursor: grab;
+            display: block;
+            margin: 0 auto;
+            max-width: 100%;
+        }
+        canvas:active { cursor: grabbing; }
+        .info-panel {
+            margin-top: 15px;
+            padding: 15px;
+            background: #e3f2fd;
+            border-left: 5px solid #1976d2;
+            border-radius: 4px;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        .question-block {
+            background: #fff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            border-left: 4px solid #f39c12;
+        }
+        .quiz-options { list-style-type: none; padding: 0; margin-top: 10px; }
+        .quiz-options li { margin: 8px 0; }
+        input[type="text"] {
+            padding: 10px;
+            font-size: 16px;
+            font-family: 'Khmer OS Siemreap';
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            width: 80%;
+            max-width: 300px;
+        }
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            font-family: 'Khmer OS Siemreap';
+            background-color: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover { background-color: #1565c0; }
+        .btn-toggle { background-color: #f39c12; }
+        .btn-toggle:hover { background-color: #d68910; }
+        .btn-submit { background-color: #27ae60; width: 100%; font-size: 18px; font-weight: bold; }
+        .btn-submit:hover { background-color: #2ecc71; }
+        #quiz-result { margin-top: 15px; font-weight: bold; font-size: 18px; text-align: center;}
+        #quiz-section { display: none; }
+        .score-display { font-size: 24px; color: #e74c3c; text-align: center; margin-top: 10px;}
+    </style>
+</head>
+<body>
+
+    <!-- ផ្នែកទី១៖ ការពិសោធន៍ -->
+    <div class="container">
+        <h1>ពិសោធន៍៖ ដែនអគ្គិសនី និងកម្លាំងអគ្គិសនី</h1>
+        <p><b>ការណែនាំ៖</b> សូមចុចទាញបន្ទុកសាក (ពណ៌ខៀវ) ឲ្យខិតជិត ឬចេញឆ្ងាយពីបន្ទុកដើម ហើយសង្កេតមើលកម្លាំងអគ្គិសនី <b>F</b>។</p>
+        
+        <div class="controls">
+            <button class="btn-toggle" onclick="toggleCharge()">🔄 ប្តូរសញ្ញាបន្ទុកសាក (q)</button>
+        </div>
+
+        <canvas id="simCanvas" width="700" height="400"></canvas>
+        
+        <div class="info-panel" id="info">ទិន្នន័យកំពុងផ្ទុក...</div>
+    </div>
+
+    <!-- ផ្នែកទី២៖ លំហាត់អនុវត្តន៍ (Quiz) -->
+    <div class="quiz-container">
+        <h2>លំហាត់អនុវត្តន៍ (សំណួរ ៥, សរុប ៥០ពិន្ទុ)</h2>
+        
+        <!-- ផ្ទាំងបញ្ចូលឈ្មោះ -->
+        <div id="setup-section" style="text-align: center;">
+            <p>សូមបញ្ចូលឈ្មោះរបស់ប្អូន ដើម្បីចាប់ផ្តើមធ្វើលំហាត់ និងកត់ត្រាពិន្ទុ៖</p>
+            <input type="text" id="studentName" placeholder="ឈ្មោះសិស្ស..."><br><br>
+            <button onclick="startQuiz()">ចាប់ផ្តើមធ្វើលំហាត់</button>
+            <p id="name-error" style="color: red; display: none;">សូមបញ្ចូលឈ្មោះជាមុនសិន!</p>
+        </div>
+
+        <!-- ផ្ទាំងសំណួរ (លាក់ទុកសិន មុនពេលបញ្ចូលឈ្មោះ) -->
+        <div id="quiz-section">
+            <h3 style="color: #2980b9;">សិស្ស៖ <span id="display-name"></span></h3>
+            
+            <form id="quizForm">
+                <!-- សំណួរទី១៖ គណនាកម្លាំង -->
+                <div class="question-block">
+                    <p><b>១. (គណនាកម្លាំង F)</b> គេមានបន្ទុកចំណុច Q = 5 μC និងបន្ទុកសាក q = 2 μC ដាក់នៅចម្ងាយ r = 0.3 m ពីគ្នា។ តើកម្លាំងអគ្គិសនីរវាងបន្ទុកទាំងពីរមានតម្លៃប៉ុន្មាន? (k = 9×10<sup>9</sup> Nm<sup>2</sup>/C<sup>2</sup>)</p>
+                    <ul class="quiz-options">
+                        <li><label><input type="radio" name="q1" value="A"> ក. 0.1 N</label></li>
+                        <li><label><input type="radio" name="q1" value="B"> ខ. 1 N</label></li>
+                        <li><label><input type="radio" name="q1" value="C"> គ. 10 N</label></li>
+                        <li><label><input type="radio" name="q1" value="D"> ឃ. 90 N</label></li>
+                    </ul>
+                </div>
+
+                <!-- សំណួរទី២៖ គណនាដែនអគ្គិសនី -->
+                <div class="question-block">
+                    <p><b>២. (គណនាដែនអគ្គិសនី E)</b> តើដែនអគ្គិសនី (E) ដែលបង្កើតដោយបន្ទុកដើម Q = 8 μC នៅត្រង់ចំណុចមួយដែលមានចម្ងាយ r = 0.2 m មានតម្លៃប៉ុន្មាន? (ប្រើរូបមន្ត E = k|Q|/r<sup>2</sup>)</p>
+                    <ul class="quiz-options">
+                        <li><label><input type="radio" name="q2" value="A"> ក. 1.8 × 10<sup>6</sup> N/C</label></li>
+                        <li><label><input type="radio" name="q2" value="B"> ខ. 3.6 × 10<sup>6</sup> N/C</label></li>
+                        <li><label><input type="radio" name="q2" value="C"> គ. 1.8 × 10<sup>5</sup> N/C</label></li>
+                        <li><label><input type="radio" name="q2" value="D"> ឃ. 7.2 × 10<sup>5</sup> N/C</label></li>
+                    </ul>
+                </div>
+
+                <!-- សំណួរទី៣៖ គណនាចម្ងាយ -->
+                <div class="question-block">
+                    <p><b>៣. (គណនាចម្ងាយ r)</b> កម្លាំងទាញរវាងបន្ទុក Q = 4 μC និង q = -3 μC គឺ F = 2.7 N។ តើចម្ងាយ (r) រវាងបន្ទុកទាំងពីរស្មើនឹងប៉ុន្មាន?</p>
+                    <ul class="quiz-options">
+                        <li><label><input type="radio" name="q3" value="A"> ក. 0.1 m</label></li>
+                        <li><label><input type="radio" name="q3" value="B"> ខ. 0.2 m</label></li>
+                        <li><label><input type="radio" name="q3" value="C"> គ. 0.3 m</label></li>
+                        <li><label><input type="radio" name="q3" value="D"> ឃ. 0.4 m</label></li>
+                    </ul>
+                </div>
+
+                <!-- សំណួរទី៤៖ គណនាបន្ទុកដើម -->
+                <div class="question-block">
+                    <p><b>៤. (គណនាបន្ទុកដើម Q)</b> ដែនអគ្គិសនីនៅចម្ងាយ r = 0.3 m ពីបន្ទុកដើម Q គឺមានទំហំ E = 5 × 10<sup>5</sup> N/C។ តើបន្ទុក Q មានតម្លៃប៉ុន្មាន?</p>
+                    <ul class="quiz-options">
+                        <li><label><input type="radio" name="q4" value="A"> ក. 5 μC</label></li>
+                        <li><label><input type="radio" name="q4" value="B"> ខ. 2 μC</label></li>
+                        <li><label><input type="radio" name="q4" value="C"> គ. 15 μC</label></li>
+                        <li><label><input type="radio" name="q4" value="D"> ឃ. 0.5 μC</label></li>
+                    </ul>
+                </div>
+
+                <!-- សំណួរទី៥៖ គណនាបន្ទុកសាក -->
+                <div class="question-block">
+                    <p><b>៥. (គណនាបន្ទុកសាក q)</b> គេដាក់បន្ទុកសាក q មួយទៅក្នុងដែនអគ្គិសនី E = 2 × 10<sup>4</sup> N/C ពេលនោះវារងកម្លាំងអគ្គិសនី F = 0.06 N។ តើបន្ទុកសាក q នោះមានតម្លៃប៉ុន្មាន? (ប្រើរូបមន្ត F = |q|E)</p>
+                    <ul class="quiz-options">
+                        <li><label><input type="radio" name="q5" value="A"> ក. 1 μC</label></li>
+                        <li><label><input type="radio" name="q5" value="B"> ខ. 2 μC</label></li>
+                        <li><label><input type="radio" name="q5" value="C"> គ. 3 μC</label></li>
+                        <li><label><input type="radio" name="q5" value="D"> ឃ. 6 μC</label></li>
+                    </ul>
+                </div>
+
+                <button type="button" class="btn-submit" onclick="submitQuiz()" id="submitBtn">បញ្ជូនចម្លើយ និងមើលពិន្ទុ</button>
+            </form>
+            
+            <div id="quiz-result"></div>
+            <div id="sync-status" style="text-align: center; font-size: 14px; margin-top: 10px;"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- ផ្នែកទី១៖ កូដសម្រាប់ការពិសោធន៍ (Simulation) ---
+        const canvas = document.getElementById('simCanvas');
+        const ctx = canvas.getContext('2d');
+        const info = document.getElementById('info');
+
+        const k = 9e9; 
+        const Q = 10e-6; 
+        let q = 1e-6; 
+        const scale = 0.01; 
+
+        const source = { x: canvas.width / 2, y: canvas.height / 2, radius: 25, color: '#e74c3c' };
+        let testCharge = { x: canvas.width / 2 + 155, y: canvas.height / 2, radius: 15, color: '#3498db' };
+        let isDragging = false;
+
+        function toggleCharge() { q = -q; draw(); }
+
+        canvas.addEventListener('mousedown', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            if (Math.hypot(mouseX - testCharge.x, mouseY - testCharge.y) <= testCharge.radius) isDragging = true;
+        });
+
+        canvas.addEventListener('mousemove', (e) => {
+            if (isDragging) {
+                const rect = canvas.getBoundingClientRect();
+                testCharge.x = e.clientX - rect.left;
+                testCharge.y = e.clientY - rect.top;
+                
+                const distToSource = Math.hypot(testCharge.x - source.x, testCharge.y - source.y);
+                if (distToSource < source.radius + testCharge.radius) {
+                    const angle = Math.atan2(testCharge.y - source.y, testCharge.x - source.x);
+                    testCharge.x = source.x + Math.cos(angle) * (source.radius + testCharge.radius + 1);
+                    testCharge.y = source.y + Math.sin(angle) * (source.radius + testCharge.radius + 1);
+                }
+                draw();
+            }
+        });
+
+        canvas.addEventListener('mouseup', () => isDragging = false);
+        canvas.addEventListener('mouseleave', () => isDragging = false);
+
+        function drawArrow(fromx, fromy, tox, toy, color) {
+            const headlen = 12;
+            const angle = Math.atan2(toy - fromy, tox - fromx);
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 3;
+            ctx.moveTo(fromx, fromy);
+            ctx.lineTo(tox, toy);
+            ctx.lineTo(tox - headlen * Math.cos(angle - Math.PI / 6), toy - headlen * Math.sin(angle - Math.PI / 6));
+            ctx.moveTo(tox, toy);
+            ctx.lineTo(tox - headlen * Math.cos(angle + Math.PI / 6), toy - headlen * Math.sin(angle + Math.PI / 6));
+            ctx.stroke();
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            const dx = testCharge.x - source.x;
+            const dy = testCharge.y - source.y;
+            const r_meters = Math.hypot(dx, dy) * scale;
+            let force = (k * Math.abs(Q * q)) / (r_meters * r_meters);
+
+            ctx.beginPath(); ctx.arc(source.x, source.y, source.radius, 0, Math.PI * 2);
+            ctx.fillStyle = source.color; ctx.fill();
+            ctx.fillStyle = "white"; ctx.font = "20px Arial"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillText("+Q", source.x, source.y);
+
+            ctx.beginPath(); ctx.arc(testCharge.x, testCharge.y, testCharge.radius, 0, Math.PI * 2);
+            ctx.fillStyle = testCharge.color; ctx.fill();
+            ctx.fillStyle = "white"; ctx.font = "14px Arial";
+            ctx.fillText((q > 0) ? "+q" : "-q", testCharge.x, testCharge.y);
+
+            ctx.beginPath(); ctx.setLineDash([5, 5]); ctx.moveTo(source.x, source.y); ctx.lineTo(testCharge.x, testCharge.y);
+            ctx.strokeStyle = "#7f8c8d"; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); 
+
+            let visualForceLength = force * 2; 
+            if (visualForceLength > 150) visualForceLength = 150; 
+            if (visualForceLength < 30) visualForceLength = 30; 
+            
+            let angle = Math.atan2(dy, dx); 
+            let forceType = "រុញច្រាន";
+            if (Q * q < 0) { angle += Math.PI; forceType = "ទាញចូល"; }
+
+            const arrowEndX = testCharge.x + Math.cos(angle) * visualForceLength;
+            const arrowEndY = testCharge.y + Math.sin(angle) * visualForceLength;
+            drawArrow(testCharge.x, testCharge.y, arrowEndX, arrowEndY, "#27ae60");
+            
+            ctx.fillStyle = "#27ae60"; ctx.font = "bold 16px Arial";
+            ctx.fillText("F", arrowEndX + (Math.cos(angle)*15), arrowEndY + (Math.sin(angle)*15));
+
+            info.innerHTML = `
+                <b>ទិន្នន័យពិសោធន៍៖</b><br>
+                រូបមន្ត៖ <b>F = k &times; (|Q &times; q|) / r<sup>2</sup></b> ព្រមទាំង <b>E = k &times; |Q| / r<sup>2</sup></b><br>
+                បន្ទុកដើម <b>Q</b> = 10 μC<br>
+                បន្ទុកសាក <b>q</b> = ${(q > 0) ? "1 μC" : "-1 μC"}<br>
+                ចម្ងាយរវាងបន្ទុកទាំងពីរ <b>r</b> = ${r_meters.toFixed(2)} ម៉ែត្រ<br>
+                កម្លាំងអគ្គិសនី${forceType} <b>F</b> = <span style="color:#e74c3c; font-weight:bold;">${force.toFixed(2)} N</span>
+            `;
+        }
+        draw();
+
+        // --- ផ្នែកទី២៖ កូដសម្រាប់ Quiz និង Google Sheets ---
+        
+        // ទីកន្លែងសម្រាប់ដាក់ Google Apps Script Web App URL របស់លោកគ្រូ
+        const GOOGLE_SHEET_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbw_rvKIwag49pR1TseydBoDMZ6rRUbWEUoOjyjPe1IA4bia4qyV8bxnflJBo-aWXAZEYg/exec"; 
+        
+        let currentStudent = "";
+
+        // ចម្លើយត្រឹមត្រូវ
+        const correctAnswers = { q1: "B", q2: "A", q3: "B", q4: "A", q5: "C" };
+
+        function startQuiz() {
+            const nameInput = document.getElementById('studentName').value.trim();
+            if (nameInput === "") {
+                document.getElementById('name-error').style.display = 'block';
+            } else {
+                currentStudent = nameInput;
+                document.getElementById('display-name').innerText = currentStudent;
+                document.getElementById('setup-section').style.display = 'none';
+                document.getElementById('quiz-section').style.display = 'block';
+            }
+        }
+
+        function submitQuiz() {
+            let score = 0;
+            const form = document.getElementById('quizForm');
+            
+            // គណនាពិន្ទុ
+            for (let question in correctAnswers) {
+                const selected = form.elements[question].value;
+                if (selected === correctAnswers[question]) {
+                    score += 10; // ទទួលបាន ១០ពិន្ទុ ក្នុងមួយសំណួរ
+                }
+            }
+
+            // បង្ហាញលទ្ធផល
+            const resultDiv = document.getElementById('quiz-result');
+            resultDiv.innerHTML = `<div class='score-display'>ពិន្ទុរបស់អ្នកគឺ៖ ${score} / 50 </div>`;
+            document.getElementById('submitBtn').disabled = true;
+            document.getElementById('submitBtn').style.backgroundColor = "gray";
+
+            // បញ្ជូនទិន្នន័យទៅ Google Sheet
+            sendDataToGoogleSheet(currentStudent, score);
+        }
+
+        function sendDataToGoogleSheet(name, score) {
+            const syncStatus = document.getElementById('sync-status');
+            
+            // បើលោកគ្រូមិនទាន់ដាក់ URL ទេ វានឹងលោតប្រាប់សិស្សថាបានត្រឹមត្រូវតែមិនទាន់បញ្ជូន
+            if(GOOGLE_SHEET_WEB_APP_URL === "ដាក់_LINK_GOOGLE_SCRIPT_ទីនេះ") {
+                syncStatus.style.color = "orange";
+                syncStatus.innerText = "ចំណាំ៖ ពិន្ទុមិនត្រូវបានបញ្ជូនទៅកត់ត្រាទេ ដោយសារលោកគ្រូមិនទាន់ភ្ជាប់ Link Google Sheet។";
+                return;
+            }
+
+            syncStatus.style.color = "blue";
+            syncStatus.innerText = "កំពុងបញ្ជូនទិន្នន័យទៅកាន់លោកគ្រូ...";
+
+            // បង្កើតទម្រង់ទិន្នន័យដើម្បីបញ្ជូន
+            let formData = new URLSearchParams();
+            formData.append('name', name);
+            formData.append('score', score);
+
+            fetch(GOOGLE_SHEET_WEB_APP_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                body: formData.toString()
+            })
+            .then(response => {
+                syncStatus.style.color = "green";
+                syncStatus.innerText = "ពិន្ទុត្រូវបានបញ្ជូនទៅកាន់លោកគ្រូដោយជោគជ័យ! ✅";
+            })
+            .catch(error => {
+                syncStatus.style.color = "red";
+                syncStatus.innerText = "បញ្ហាក្នុងការបញ្ជូនទិន្នន័យ ❌ សូមឆែកអ៊ីនធឺណិតរបស់អ្នក។";
+            });
+        }
+    </script>
+</body>
+</html>
